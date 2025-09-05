@@ -7,7 +7,7 @@ from enum import Enum
 #creates a fixed set of constants. way safer than strings because python will complain if they arent the same
 from typing import List, Optional
 
-from zunga_core.cards import Card
+from zunga_core.cards import Card, Rank
 from zunga_core.deck import Deck
 
 class GamePhase(Enum):
@@ -34,6 +34,10 @@ class GameState:
     turn_idx: Optional[int] = None
     phase: GamePhase = GamePhase.FIRST_HALF #starting phase
     history: List[str] = field(default_factory=list)
+
+    captured: List[List[Card]] = field(default_factory=lambda: [[], []])  # team 0, team 1
+    last_capturing_team: Optional[int] = None  # 0 or 1
+
 
 
     @classmethod
@@ -69,11 +73,96 @@ class GameState:
 
         self.turn_idx = (self.dealer_idx + 3) % 4
         self.history.append(f"deal_half(first_half={first_half})")
-    
 
-    #helper
+
+
+    # playing and capturing cards portion
+    def play_card(self, player_idx: int, card: Card) -> int:
+        """
+        Play a card from the player's hand.
+
+        Rules:
+          - Must be the player's turn and the card must be in their hand.
+          - If center has cards AND (ranks match OR played card is a Jack):
+              capture center + played card into player's team pile.
+              Bonuses:
+                * ZUNGA: +10 if center had exactly 1 card (non-Jack on same rank)
+                * Double ZUNGA: +20 if center had exactly 1 card which is Jack AND played card is Jack
+                * Otherwise 0
+          - Else: push the card onto the center (no capture).
+          - Turn always advances to the next player.
+        Returns:
+          int bonus points earned for this move (0, 10, or 20).
+        """
+
+        # validate turn
+        # if the player_idx isn't assigned or it is the wrong players turn, throw this error
+        if self.turn_idx is None or player_idx != self.turn_idx:
+            raise ValueError(f"Not player {player_idx}'s turn (turn_idx={self.turn_idx})")
+        
+        hand = self.hands[player_idx] #look up the current hand for the current player
+        try:
+            hand_idx = hand.index(card) 
+        except ValueError:
+            raise ValueError("card not in players hand")
+        # players can only play cards they have
+
+
+        played = hand.pop(hand_idx)
+
+        # default states of capture
+        bonus = 0
+        capture = False
+
+        # determining the capture condition(bonus pts and such)
+        center_count = len(self.center_stack)
+        if center_count > 0:
+            top = self.center_stack[-1]
+            is_jack = played.rank == Rank.JACK  
+            matches_rank = played.rank == top.rank # checks if the card the player played's rank matches the rank of the center stack
+
+            if is_jack or matches_rank:
+                capture = True
+                if center_count == 1:
+                    if is_jack and top.rank == Rank.JACK:
+                        bonus = 20 # double Zunga bonus
+                    elif matches_rank and not is_jack:
+                        bonus = 10 # normal Zunga bonus 
+        
+
+        # Capture or placing card on stack 
+        if capture:
+            team = self._team_of(player_idx)
+            
+            # move captured cards to correct teams points piles
+            self.captured[team].extend(self.center_stack)
+            self.captured[team].append(played)
+            self.center_stack.clear()
+            self.last_capturing_team = team
+            self.history.append(f"capture by team {team} (bonus={bonus})")
+        else:
+            # no capture → card goes onto center
+            self.center_stack.append(played)
+            self.history.append("played to center")
+
+        #advance to next turn
+        self._advance_turn()
+        return bonus
+
+        
+
+
+    #helpers
     def _deal_to_players(self, cards_each: int) -> None:
         # batch-deal: 6 to each player (ordering doesn’t matter for tests)
         for p in range(4):
             for _ in range(cards_each):
                 self.hands[p].append(self.deck.draw())
+    
+    @staticmethod
+    def _team_of(player_idx: int) -> int:
+        # players 0 & 2 → team 0; players 1 & 3 → team 1
+        return player_idx % 2
+    
+    def _advance_turn(self) -> None:
+        self.turn_idx = (self.turn_idx + 1) % 4 if self.turn_idx is not None else 0
