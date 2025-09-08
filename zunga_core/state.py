@@ -5,9 +5,9 @@ from dataclasses import dataclass, field
 
 from enum import Enum
 #creates a fixed set of constants. way safer than strings because python will complain if they arent the same
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
-from zunga_core.cards import Card, Rank
+from zunga_core.cards import Card, Rank, Suit
 from zunga_core.deck import Deck
 
 class GamePhase(Enum):
@@ -26,7 +26,7 @@ class GamePhase(Enum):
 class GameState:
     deck: Deck
     # a list of 4 hands, and each hand is a list of Card
-    hands: List[List[Card]] = field(default_factory=lambda: [[], [], [], []]) # default_factory: calls the functuin each time a new gamestate is created. gives a fresh seperate list
+    hands: List[List[Card]] = field(default_factory=lambda: [[], [], [], []]) # default_factory: calls the function each time a new gamestate is created. gives a fresh seperate list
     #if we used =[] instead, every gamestate would share the same list, and that would cause a bug
     # Lambda helps us return FOUR empty lists
     center_stack: List[Card] = field(default_factory=list) #empties center for each new gamestate
@@ -37,6 +37,7 @@ class GameState:
 
     captured: List[List[Card]] = field(default_factory=lambda: [[], []])  # team 0, team 1
     last_capturing_team: Optional[int] = None  # 0 or 1
+    bonus_points: List[int] = field(default_factory=lambda: [0, 0])
 
 
 
@@ -139,6 +140,7 @@ class GameState:
             self.captured[team].append(played)
             self.center_stack.clear()
             self.last_capturing_team = team
+            self.bonus_points[team] += bonus
             self.history.append(f"capture by team {team} (bonus={bonus})")
         else:
             # no capture → card goes onto center
@@ -148,6 +150,41 @@ class GameState:
         #advance to next turn
         self._advance_turn()
         return bonus
+    
+
+    # ---SCORING---
+    def score_round(self) -> Tuple[int, int]:
+        """
+        Move leftover center cards (if any) to last_capturing_team,
+        then compute points for each team:
+
+          - Base: 1 point per captured card
+          - Aces: 4 points each
+          - Five of Diamonds: 5 points
+          - Add accumulated Zunga bonuses in self.bonus_points
+
+        Returns (team0_points, team1_points).
+        """
+        if self.center_stack and self.last_capturing_team is not None: #center stack has cards, there is a last capturing team
+            self.captured[self.last_capturing_team].extend(self.center_stack) # we add the center stack to last capturing team
+            self.history.append( f"Leftovers -> {self.last_capturing_team} (+{len(self.center_stack)})") # add it to game history
+            self.center_stack.clear() #now we clear the center stack
+        
+        def card_points(card: Card) -> int:
+            if card.rank == Rank.ACE:
+                return 1
+            if card.rank == Rank.TEN and card.suit == Suit.DIAMONDS:
+                return 1
+            return 1
+        
+        team0 = sum(card_points(c) for c in self.captured[0]) + self.bonus_points[0]
+        team1 = sum(card_points(c) for c in self.captured[1]) + self.bonus_points[1]
+        
+        #mark phase
+        self.phase = GamePhase.ROUND_END
+        self.history.append(f"score_round -> t0 = {team0} and t1 = {team1}")
+        return team0, team1
+        
 
         
 
