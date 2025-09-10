@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 from enum import Enum
 #creates a fixed set of constants. way safer than strings because python will complain if they arent the same
-from typing import List, Optional, Tuple
+from typing import List, Optional, Tuple, Dict, Any
 
 from zunga_core.cards import Card, Rank, Suit
 from zunga_core.deck import Deck
@@ -203,3 +203,31 @@ class GameState:
     
     def _advance_turn(self) -> None:
         self.turn_idx = (self.turn_idx + 1) % 4 if self.turn_idx is not None else 0
+
+
+
+    # ---------- Serialization (for API/debug UI) ----------
+    def to_dict(self, reveal_hands: bool = True) -> Dict[str, Any]:
+        def card_to_dict(c: Card) -> Dict[str, str]:
+            return {"suit": c.suit.value, "rank": c.rank.value}
+        
+        def pile_to_list(cards: List[Card]) -> List[Dict[str, str]]:
+            return [card_to_dict(c) for c in cards]
+        
+        data: Dict[str, Any] = {
+            "phase": self.phase.value,
+            "dealer_idx": self.dealer_idx,
+            "turn_idx": self.turn_idx,
+            "center_stack": pile_to_list(self.center_stack),
+            "captured": [pile_to_list(p) for p in self.captured],
+            "last_capturing_team": self.last_capturing_team,
+            "bonus_points": list(self.bonus_points),
+            "deck_remaining": len(self.deck),
+            "history_tail": self.history[-10:],
+        }
+
+        if reveal_hands:
+            data["hands"] = [[card_to_dict(c) for c in hand] for hand in self.hands]
+        else:
+            data["hands"] = [len(hand) for hand in self.hands]
+        return data

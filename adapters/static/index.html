@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Zunga Table</title>
+  <style>
+    :root {
+      --bg: #0b1320;
+      --panel: #111a2e;
+      --ink: #e9eef7;
+      --muted: #a6b0c2;
+      --accent: #53b3f1;
+      --green: #4cc38a;
+      --red: #ff6b6b;
+      --card: #fff;
+      --card-border: #dfe3ea;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 24px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg); color: var(--ink);
+    }
+    h1 { margin: 0 0 12px; font-weight: 700; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 16px; }
+    button {
+      background: #1c2746; color: var(--ink);
+      border: 1px solid #2b3a6d; border-radius: 8px; padding: 8px 12px; cursor: pointer;
+    }
+    button:hover { background: #223059; }
+    .table {
+      display: grid; gap: 16px;
+      grid-template-columns: repeat(4, 1fr);
+      grid-auto-rows: minmax(60px, auto);
+    }
+    .panel {
+      background: var(--panel); border: 1px solid #1f2a4a; border-radius: 12px;
+      padding: 12px;
+    }
+    .panel h3 {
+      margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--muted);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px;
+      background: #1e2b4f; color: var(--ink); border: 1px solid #2a3a6f;
+    }
+    .grid-1 { grid-column: span 1; }
+    .grid-2 { grid-column: span 2; }
+    .grid-3 { grid-column: span 3; }
+    .grid-4 { grid-column: span 4; }
+
+    .cards { display: flex; flex-wrap: wrap; gap: 8px; }
+    .card {
+      width: 48px; height: 64px; border-radius: 8px;
+      background: var(--card); border: 1px solid var(--card-border);
+      color: #111; display: flex; flex-direction: column; justify-content: space-between;
+      padding: 4px 6px; cursor: default; user-select: none;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+    }
+    .card .rank { font-weight: 700; font-size: 14px; }
+    .card .suit { font-size: 14px; }
+    .card.red { color: #c92a2a; }
+    .card.clickable { cursor: pointer; outline: 2px solid transparent; }
+    .card.clickable:hover { outline: 2px solid var(--accent); }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .meta { color: var(--muted); font-size: 13px; }
+    .error { color: var(--red); font-weight: 600; margin-top: 8px; }
+    pre { background: #0e1830; border: 1px solid #1f2a4a; border-radius: 10px; padding: 12px; color: #bcd1ff; }
+  </style>
+</head>
+<body>
+  <h1>Zunga Table</h1>
+
+  <div class="toolbar">
+    <button onclick="createGame()">New Game</button>
+    <button onclick="dealFirst()">Deal First Half</button>
+    <button onclick="dealSecond()">Deal Second Half</button>
+    <button onclick="score()">Score Round</button>
+    <button onclick="refresh()">Refresh</button>
+  </div>
+
+  <div class="row meta">
+    <div>Phase: <span id="phase" class="pill">—</span></div>
+    <div>Dealer: <span id="dealer" class="pill">—</span></div>
+    <div>Turn: <span id="turn" class="pill">—</span></div>
+    <div>Deck: <span id="deck" class="pill">—</span></div>
+    <div>Bonuses: <span id="bonuses" class="pill">—</span></div>
+  </div>
+
+  <div class="table">
+    <div class="panel grid-4">
+      <h3>Center Stack</h3>
+      <div id="center" class="cards"></div>
+    </div>
+
+    <div class="panel grid-2">
+      <h3>Team 0 Captured</h3>
+      <div id="cap0" class="cards"></div>
+    </div>
+    <div class="panel grid-2">
+      <h3>Team 1 Captured</h3>
+      <div id="cap1" class="cards"></div>
+    </div>
+
+    <div class="panel grid-2">
+      <h3>Player 0 Hand</h3>
+      <div id="hand0" class="cards"></div>
+    </div>
+    <div class="panel grid-2">
+      <h3>Player 1 Hand</h3>
+      <div id="hand1" class="cards"></div>
+    </div>
+    <div class="panel grid-2">
+      <h3>Player 2 Hand</h3>
+      <div id="hand2" class="cards"></div>
+    </div>
+    <div class="panel grid-2">
+      <h3>Player 3 Hand</h3>
+      <div id="hand3" class="cards"></div>
+    </div>
+
+    <div class="panel grid-4">
+      <h3>History (tail)</h3>
+      <pre id="history">—</pre>
+    </div>
+  </div>
+
+  <div id="err" class="error"></div>
+
+  <script>
+    const base = "http://127.0.0.1:8000";
+    let state = null;
+
+    const els = {
+      center: document.getElementById("center"),
+      cap0: document.getElementById("cap0"),
+      cap1: document.getElementById("cap1"),
+      hands: [document.getElementById("hand0"), document.getElementById("hand1"),
+              document.getElementById("hand2"), document.getElementById("hand3")],
+      phase: document.getElementById("phase"),
+      dealer: document.getElementById("dealer"),
+      turn: document.getElementById("turn"),
+      deck: document.getElementById("deck"),
+      bonuses: document.getElementById("bonuses"),
+      history: document.getElementById("history"),
+      err: document.getElementById("err"),
+    };
+
+    function setError(msg) { els.err.textContent = msg || ""; }
+
+    function suitSymbol(s) {
+      switch (s) {
+        case "hearts": return "♥";
+        case "diamonds": return "♦";
+        case "clubs": return "♣";
+        case "spades": return "♠";
+        default: return s;
+      }
+    }
+    function isRed(s) { return s === "hearts" || s === "diamonds"; }
+
+    function cardEl(card, clickable, onClick) {
+      const div = document.createElement("div");
+      div.className = "card" + (isRed(card.suit) ? " red" : "") + (clickable ? " clickable" : "");
+      const r = document.createElement("div"); r.className = "rank"; r.textContent = card.rank;
+      const s = document.createElement("div"); s.className = "suit"; s.textContent = suitSymbol(card.suit);
+      div.appendChild(r); div.appendChild(s);
+      if (clickable && onClick) div.onclick = onClick;
+      return div;
+    }
+
+    function render() {
+      if (!state) return;
+      const st = state.state ?? state; // endpoints may return {ok, state} or just state
+
+      // meta
+      els.phase.textContent = st.phase;
+      els.dealer.textContent = st.dealer_idx;
+      els.turn.textContent = st.turn_idx ?? "—";
+      els.deck.textContent = st.deck_remaining;
+      els.bonuses.textContent = `[${st.bonus_points[0]} | ${st.bonus_points[1]}]`;
+
+      // center
+      els.center.innerHTML = "";
+      st.center_stack.forEach(c => els.center.appendChild(cardEl(c, false)));
+
+      // captured
+      els.cap0.innerHTML = "";
+      els.cap1.innerHTML = "";
+      st.captured[0].forEach(c => els.cap0.appendChild(cardEl(c, false)));
+      st.captured[1].forEach(c => els.cap1.appendChild(cardEl(c, false)));
+
+      // hands
+      for (let p = 0; p < 4; p++) {
+        const handDiv = els.hands[p];
+        handDiv.innerHTML = "";
+        const clickable = (st.turn_idx === p); // only current player's cards are clickable
+        st.hands[p].forEach((c, i) => {
+          const el = cardEl(c, clickable, () => playCard(p, c));
+          handDiv.appendChild(el);
+        });
+      }
+
+      // history tail (pretty)
+      els.history.textContent = (st.history_tail || []).join("\n");
+    }
+
+    async function fetchJson(url, options) {
+      setError("");
+      try {
+        const res = await fetch(url, options);
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.detail ?? "Request failed");
+        }
+        state = data;
+        render();
+        return data;
+      } catch (e) {
+        setError(String(e));
+      }
+    }
+
+    function refresh() { return fetchJson(`${base}/state?reveal_hands=true`); }
+    function createGame() { return fetchJson(`${base}/game`, { method: "POST" }); }
+    function dealFirst() { return fetchJson(`${base}/deal?first_half=true`, { method: "POST" }); }
+    function dealSecond() { return fetchJson(`${base}/deal?first_half=false`, { method: "POST" }); }
+    function score() { return fetchJson(`${base}/score`, { method: "POST" }); }
+
+    async function playCard(player_idx, card) {
+      // API expects {player_idx, suit, rank}
+      await fetchJson(`${base}/play`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ player_idx, suit: card.suit, rank: card.rank }),
+      });
+    }
+
+    // auto-load
+    refresh();
+  </script>
+</body>
+</html>
