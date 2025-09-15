@@ -42,7 +42,7 @@ class GameState:
 
 
     @classmethod
-    def new_game(cls, seed: int | None = None) -> "GameState":
+    def new_game(cls, seed: int | None = None, dealer_idx: int = 0) -> "GameState":
         #cls means this is prob a class method, so it gets the class itself passed in, not an object
         # seed is just a type hint that means int or NONE
         # the | just means union.
@@ -51,9 +51,9 @@ class GameState:
         # all together it means: Define a class method called new_game. it takes an optional seed(number or nothing). when called, it will return a gamestate object
         state = cls(deck=Deck(seed=seed))
         state.phase = GamePhase.FIRST_HALF
-        state.dealer_idx = 0
+        state.dealer_idx = dealer_idx
         state.turn_idx = None
-        state.history.append("new_game")
+        state.history.append(f"new_game (dealer={dealer_idx})")
         return state
     
     def deal_half(self, first_half: bool) -> None:
@@ -61,18 +61,16 @@ class GameState:
             self._deal_to_players(cards_each=6)
             self.center_stack = [self.deck.draw() for _ in range (4)]
             self.phase = GamePhase.FIRST_HALF
+            self.turn_idx = (self.dealer_idx + 1) % 4
         else:
             # hand from first half Must be played out
-            assert all(len(hand) ==0 for hand in self.hands), (
+            assert all(len(hand) == 0 for hand in self.hands), (
                 "Second half deal requires all hands to be empty. "
                 f"Hands sizes: {[len(h) for h in self.hands]}"
             )
             self._deal_to_players(cards_each=6)
             self.center_stack = []
             self.phase = GamePhase.SECOND_HALF
-
-
-        self.turn_idx = (self.dealer_idx + 3) % 4
         self.history.append(f"deal_half(first_half={first_half})")
 
 
@@ -141,7 +139,7 @@ class GameState:
             self.center_stack.clear()
             self.last_capturing_team = team
             self.bonus_points[team] += bonus
-            self.history.append(f"capture by team {team} (bonus={bonus})")
+            self.history.append(f"player {player_idx} played {played.rank.value}{played.suit.value[0].upper()} to center")
         else:
             # no capture → card goes onto center
             self.center_stack.append(played)
@@ -183,6 +181,12 @@ class GameState:
         #mark phase
         self.phase = GamePhase.ROUND_END
         self.history.append(f"score_round -> t0 = {team0} and t1 = {team1}")
+
+        # rotate dealer
+        #if self.phase == GamePhase.SECOND_HALF or self.phase == GamePhase.ROUND_END:
+           # self.dealer_idx = (self.dealer_idx + 1) % 4
+            #self.history.append(f"next dealer = {self.dealer_idx}")
+
         return team0, team1
         
 

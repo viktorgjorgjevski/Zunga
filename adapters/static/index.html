@@ -66,7 +66,45 @@
     .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .meta { color: var(--muted); font-size: 13px; }
     .error { color: var(--red); font-weight: 600; margin-top: 8px; }
-    pre { background: #0e1830; border: 1px solid #1f2a4a; border-radius: 10px; padding: 12px; color: #bcd1ff; }
+
+    /* scoreboard bar */
+    #scoreboard {
+      margin: 12px 0;
+      padding: 10px;
+      background: #1c2746;
+      border: 1px solid #2b3a6d;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+    }
+
+    /* highlight current turn */
+    .panel.turn {
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+    .round-complete {
+      margin-top: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--green);
+    }
+
+    /* scrollable history */
+    #history {
+      background: #0e1830;
+      border: 1px solid #1f2a4a;
+      border-radius: 10px;
+      padding: 12px;
+      color: #bcd1ff;
+      max-height: 200px;
+      overflow-y: auto;
+      font-family: monospace;
+      white-space: pre-wrap;
+    }
   </style>
 </head>
 <body>
@@ -77,7 +115,14 @@
     <button onclick="dealFirst()">Deal First Half</button>
     <button onclick="dealSecond()">Deal Second Half</button>
     <button onclick="score()">Score Round</button>
+    <button onclick="newRound()">New Round</button>
+    <button onclick="resetScores()">Reset Scores</button>
     <button onclick="refresh()">Refresh</button>
+  </div>
+
+  <!-- scoreboard -->
+  <div id="scoreboard">
+    Team 0: <span id="scoreTotal0">0</span> | Team 1: <span id="scoreTotal1">0</span>
   </div>
 
   <div class="row meta">
@@ -86,6 +131,8 @@
     <div>Turn: <span id="turn" class="pill">—</span></div>
     <div>Deck: <span id="deck" class="pill">—</span></div>
     <div>Bonuses: <span id="bonuses" class="pill">—</span></div>
+    <div>Score T0: <span id="score0" class="pill">0</span></div>
+    <div>Score T1: <span id="score1" class="pill">0</span></div>
   </div>
 
   <div class="table">
@@ -103,34 +150,36 @@
       <div id="cap1" class="cards"></div>
     </div>
 
-    <div class="panel grid-2">
+    <div class="panel grid-2" id="panel0">
       <h3>Player 0 Hand</h3>
       <div id="hand0" class="cards"></div>
     </div>
-    <div class="panel grid-2">
+    <div class="panel grid-2" id="panel1">
       <h3>Player 1 Hand</h3>
       <div id="hand1" class="cards"></div>
     </div>
-    <div class="panel grid-2">
+    <div class="panel grid-2" id="panel2">
       <h3>Player 2 Hand</h3>
       <div id="hand2" class="cards"></div>
     </div>
-    <div class="panel grid-2">
+    <div class="panel grid-2" id="panel3">
       <h3>Player 3 Hand</h3>
       <div id="hand3" class="cards"></div>
     </div>
 
     <div class="panel grid-4">
       <h3>History (tail)</h3>
-      <pre id="history">—</pre>
+      <div id="history">—</div>
     </div>
   </div>
 
   <div id="err" class="error"></div>
+  <div id="roundComplete" class="round-complete"></div>
 
   <script>
     const base = "http://127.0.0.1:8000";
     let state = null;
+    let totalScores = [0, 0]; // running totals across rounds
 
     const els = {
       center: document.getElementById("center"),
@@ -138,13 +187,20 @@
       cap1: document.getElementById("cap1"),
       hands: [document.getElementById("hand0"), document.getElementById("hand1"),
               document.getElementById("hand2"), document.getElementById("hand3")],
+      panels: [document.getElementById("panel0"), document.getElementById("panel1"),
+               document.getElementById("panel2"), document.getElementById("panel3")],
       phase: document.getElementById("phase"),
       dealer: document.getElementById("dealer"),
       turn: document.getElementById("turn"),
       deck: document.getElementById("deck"),
       bonuses: document.getElementById("bonuses"),
+      score0: document.getElementById("score0"),
+      score1: document.getElementById("score1"),
+      scoreTotal0: document.getElementById("scoreTotal0"),
+      scoreTotal1: document.getElementById("scoreTotal1"),
       history: document.getElementById("history"),
       err: document.getElementById("err"),
+      roundComplete: document.getElementById("roundComplete"),
     };
 
     function setError(msg) { els.err.textContent = msg || ""; }
@@ -172,7 +228,7 @@
 
     function render() {
       if (!state) return;
-      const st = state.state ?? state; // endpoints may return {ok, state} or just state
+      const st = state.state ?? state;
 
       // meta
       els.phase.textContent = st.phase;
@@ -180,6 +236,12 @@
       els.turn.textContent = st.turn_idx ?? "—";
       els.deck.textContent = st.deck_remaining;
       els.bonuses.textContent = `[${st.bonus_points[0]} | ${st.bonus_points[1]}]`;
+
+      // scores
+      els.score0.textContent = st.scores ? st.scores[0] : 0;
+      els.score1.textContent = st.scores ? st.scores[1] : 0;
+      els.scoreTotal0.textContent = totalScores[0];
+      els.scoreTotal1.textContent = totalScores[1];
 
       // center
       els.center.innerHTML = "";
@@ -191,19 +253,24 @@
       st.captured[0].forEach(c => els.cap0.appendChild(cardEl(c, false)));
       st.captured[1].forEach(c => els.cap1.appendChild(cardEl(c, false)));
 
-      // hands
+      // hands + highlight turn
       for (let p = 0; p < 4; p++) {
         const handDiv = els.hands[p];
         handDiv.innerHTML = "";
-        const clickable = (st.turn_idx === p); // only current player's cards are clickable
+        els.panels[p].classList.toggle("turn", st.turn_idx === p);
+        const clickable = (st.turn_idx === p);
         st.hands[p].forEach((c, i) => {
           const el = cardEl(c, clickable, () => playCard(p, c));
           handDiv.appendChild(el);
         });
       }
 
-      // history tail (pretty)
+      // history
       els.history.textContent = (st.history_tail || []).join("\n");
+
+      // round complete check
+      const totalCardsLeft = st.hands.flat().length + st.deck_remaining;
+      els.roundComplete.textContent = (totalCardsLeft === 0) ? "Round complete! Press Score Round." : "";
     }
 
     async function fetchJson(url, options) {
@@ -226,10 +293,32 @@
     function createGame() { return fetchJson(`${base}/game`, { method: "POST" }); }
     function dealFirst() { return fetchJson(`${base}/deal?first_half=true`, { method: "POST" }); }
     function dealSecond() { return fetchJson(`${base}/deal?first_half=false`, { method: "POST" }); }
-    function score() { return fetchJson(`${base}/score`, { method: "POST" }); }
+
+    async function score() {
+      const data = await fetchJson(`${base}/score`, { method: "POST" });
+      if (data && data.team0 !== undefined && data.team1 !== undefined) {
+        totalScores[0] += data.team0;
+        totalScores[1] += data.team1;
+        render();
+        // 🔹 Win condition check
+        if (totalScores[0] >= 151 || totalScores[1] >= 151) {
+          const winner = totalScores[0] >= 151 ? "Team 0" : "Team 1";
+          alert(`${winner} wins the game! 🎉`);
+        }
+      }
+    }
+
+    async function newRound() {
+      await createGame(); // start new round
+      render();
+    }
+
+    function resetScores() {
+      totalScores = [0, 0]; // reset totals
+      render();
+    }
 
     async function playCard(player_idx, card) {
-      // API expects {player_idx, suit, rank}
       await fetchJson(`${base}/play`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -237,7 +326,6 @@
       });
     }
 
-    // auto-load
     refresh();
   </script>
 </body>

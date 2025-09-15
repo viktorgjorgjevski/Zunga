@@ -1,4 +1,3 @@
-# adapters/web_fastapi.py
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 from typing import Optional
@@ -8,6 +7,8 @@ from zunga_core.state import GameState
 from zunga_core.cards import Suit, Rank, Card
 
 app = FastAPI(title="Zunga API", version="0.1")
+# activate game: uvicorn adapters.web_fastapi:app --reload
+
 
 # Single in-memory game instance (simple for now)
 _current_game: Optional[GameState] = None
@@ -53,12 +54,18 @@ def parse_rank(r: str) -> Rank:
 # ---------- Routes ----------
 
 @app.post("/game")
-def create_game(seed: Optional[int] = Query(default=None, description="Optional RNG seed")):
+def create_game(seed: Optional[int] = Query(default=None), dealer_idx: Optional[int] = None):
     """
     Create a new game (single instance). Returns full visible state for debugging.
     """
     global _current_game
-    _current_game = GameState.new_game(seed=seed)
+    if dealer_idx is None and _current_game:
+        # 🔹 rotate dealer from last game
+        dealer_idx = (_current_game.dealer_idx + 1) % 4
+    elif dealer_idx is None:
+        dealer_idx = 0
+
+    _current_game = GameState.new_game(seed=seed, dealer_idx=dealer_idx)
     return {"ok": True, "state": _current_game.to_dict(reveal_hands=True)}
 
 
