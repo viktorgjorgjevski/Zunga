@@ -58,21 +58,29 @@ class GameState:
     
     def deal_half(self, first_half: bool) -> None:
         if first_half:
+        # Always reset the deck and clear previous hands for a new first half
+            self.deck = Deck()
+            self.hands = [[], [], [], []]
+
             self._deal_to_players(cards_each=6)
-            self.center_stack = [self.deck.draw() for _ in range (4)]
+            self.center_stack = [self.deck.draw() for _ in range(4)]
             self.phase = GamePhase.FIRST_HALF
             self.turn_idx = (self.dealer_idx + 1) % 4
         else:
-            # hand from first half Must be played out
+            # Hand from first half must be played out
             assert all(len(hand) == 0 for hand in self.hands), (
                 "Second half deal requires all hands to be empty. "
                 f"Hands sizes: {[len(h) for h in self.hands]}"
             )
             self._deal_to_players(cards_each=6)
-            self.center_stack = []
             self.phase = GamePhase.SECOND_HALF
-        self.history.append(f"deal_half(first_half={first_half})")
-
+            self.history.append(
+                f"deal_half(first_half=False) — carried over {len(self.center_stack)} leftover cards"
+                )
+            # old version:
+            # self._deal_to_players(cards_each=6)
+            # self.center_stack = []            # <-- this line nukes leftovers
+            # self.phase = GamePhase.SECOND_HALF
 
 
     # playing and capturing cards portion
@@ -163,31 +171,62 @@ class GameState:
 
         Returns (team0_points, team1_points).
         """
-        if self.center_stack and self.last_capturing_team is not None: #center stack has cards, there is a last capturing team
-            self.captured[self.last_capturing_team].extend(self.center_stack) # we add the center stack to last capturing team
-            self.history.append( f"Leftovers -> {self.last_capturing_team} (+{len(self.center_stack)})") # add it to game history
-            self.center_stack.clear() #now we clear the center stack
-        
+        # Give leftovers to last capturing team if any
+        if self.center_stack and self.last_capturing_team is not None:
+            self.captured[self.last_capturing_team].extend(self.center_stack)
+            self.history.append(
+                f"Leftovers -> {self.last_capturing_team} (+{len(self.center_stack)})"
+            )
+            self.center_stack.clear()
+
+        # Define new point values
         def card_points(card: Card) -> int:
+            # Aces = 1
             if card.rank == Rank.ACE:
                 return 1
-            if card.rank == Rank.TEN and card.suit == Suit.DIAMONDS:
+            # Jacks = 1
+            if card.rank == Rank.JACK:
                 return 1
-            return 1
-        
-        team0 = sum(card_points(c) for c in self.captured[0]) + self.bonus_points[0]
-        team1 = sum(card_points(c) for c in self.captured[1]) + self.bonus_points[1]
-        
-        #mark phase
+            # 10♦ or 2♣ = 2
+            if (card.rank == Rank.TEN and card.suit == Suit.DIAMONDS) or (
+                card.rank == Rank.TWO and card.suit == Suit.CLUBS
+            ):
+                return 2
+            # everything else = 0
+            return 0
+
+        # Calculate card-based scores
+        team0_cards = len(self.captured[0])
+        team1_cards = len(self.captured[1])
+        team0_points = sum(card_points(c) for c in self.captured[0])
+        team1_points = sum(card_points(c) for c in self.captured[1])
+
+        # Add 4-point bonus to team with most captured cards
+        if team0_cards > team1_cards:
+            team0_points += 4
+            self.history.append("team0 gets +4 for most cards")
+        elif team1_cards > team0_cards:
+            team1_points += 4
+            self.history.append("team1 gets +4 for most cards")
+        # tie → no bonus
+
+        # Add Zunga bonuses
+        team0_points += self.bonus_points[0]
+        team1_points += self.bonus_points[1]
+
+        # Mark round end + rotate dealer
         self.phase = GamePhase.ROUND_END
-        self.history.append(f"score_round -> t0 = {team0} and t1 = {team1}")
+        self.history.append(f"score_round -> t0 = {team0_points}, t1 = {team1_points}")
 
-        # rotate dealer
-        #if self.phase == GamePhase.SECOND_HALF or self.phase == GamePhase.ROUND_END:
-           # self.dealer_idx = (self.dealer_idx + 1) % 4
-            #self.history.append(f"next dealer = {self.dealer_idx}")
+        self.dealer_idx = (self.dealer_idx + 1) % 4
+        self.history.append(f"next dealer = {self.dealer_idx}")
 
-        return team0, team1
+        # Ready for next round
+        self.phase = GamePhase.FIRST_HALF
+        self.turn_idx = (self.dealer_idx + 1) % 4
+        self.history.append("ready for next round")
+
+        return team0_points, team1_points
         
 
         

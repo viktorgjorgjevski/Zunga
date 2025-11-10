@@ -22,8 +22,8 @@ class Rank(Enum):
     KING = "K"
     ACE = "A"
 
-
-@dataclass(frozen=True)
+#@dataclass(frozen=True)
+@dataclass(frozen=True, eq=True)
 class Card:
     suit: Suit
     rank: Rank
