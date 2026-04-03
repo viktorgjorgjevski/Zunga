@@ -2,371 +2,773 @@
 <html lang="en">
 <head>
   <link rel="icon" type="image/png" href="favicon.png" />
-
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Zunga</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-        --bg:#0b1320;
-        --felt:#0d1835;
-        --panel:#111a2e;
-        --ink:#e9eef7;
-        --muted:#a6b0c2;
-        --accent:#53b3f1;
-        --green:#4cc38a;
-        --red:#ff6b6b;
-        --card:#fff;
-        --card-border:#dfe3ea;
+      --ink: #f0f4ff;
+      --muted: #8896b0;
+      --accent: #e8c96b;
+      --team0: #4a9eff;
+      --team1: #ff6b6b;
+      --card-bg: #fafafa;
+      --card-red: #c0392b;
+      --card-black: #1a1a2e;
+      --card-border: #d4d8e2;
 
-        --table-w:min(100vw - 48px,1200px);
-        --table-h:min(100vh - 170px,740px);
+      --table-w: min(100vw - 32px, 1100px);
+      --table-h: min(100vh - 210px, 700px);
+      --card-w: 62px;
+      --card-h: 86px;
+    }
 
-        --card-w:56px;
-        --card-h:76px;
-      }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-      *{box-sizing:border-box}
-      body{
-        margin:0; padding:16px 16px 24px;
-        font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial,sans-serif;
-        background:radial-gradient(circle at 30% 20%, #0e1835 0%, #060b17 100%);
-        color:var(--ink);
-        display:flex; flex-direction:column; align-items:center; gap:12px;
-        min-height:100vh;
-      }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: radial-gradient(ellipse at 20% 10%, #0d1830 0%, #060810 70%);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 16px 20px;
+      gap: 10px;
+    }
 
-      h1{
-        margin:4px 0 10px;
-        font-weight:900;
-        letter-spacing:.6px;
-        font-size:2.2rem;
-        color:var(--accent);
-        text-shadow:0 0 12px rgba(83,179,241,.4);
-      }
+    /* ── Name entry overlay ── */
+    #nameOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 20, 0.92);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+    }
+    .join-box {
+      background: linear-gradient(160deg, #111827, #0d1424);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px;
+      padding: 36px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+      min-width: 300px;
+    }
+    .join-box .logo {
+      font-family: 'Cinzel', serif;
+      font-size: 2.2rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, #f5e07a 0%, #e8c96b 40%, #c9a832 70%, #f5e07a 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 14px rgba(232,201,107,0.45));
+      letter-spacing: 4px;
+    }
+    .join-box p {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+    .join-box input {
+      width: 100%;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--ink);
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.2s;
+      text-align: center;
+    }
+    .join-box input::placeholder { color: var(--muted); font-weight: 400; }
+    .join-box input:focus { border-color: var(--accent); }
+    .join-box input:focus::placeholder { opacity: 0; }
 
-      /* Toolbar */
-      .toolbar{
-        display:flex; gap:8px; flex-wrap:wrap; justify-content:center;
-      }
-      button{
-        background:linear-gradient(180deg,#1c2746,#121a30);
-        color:var(--ink);
-        border:1px solid #2b3a6d;
-        border-radius:10px;
-        padding:8px 12px;
-        cursor:pointer;
-        font-weight:600;
-        transition:all .2s ease;
-      }
-      button:hover{
-        background:linear-gradient(180deg,#223059,#18213d);
-        transform:translateY(-1px);
-        box-shadow:0 2px 8px rgba(83,179,241,.3);
-      }
+    /* ── Win overlay ── */
+    #winOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 20, 0.88);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9000;
+    }
+    #winOverlay.show { display: flex; }
+    .win-box {
+      background: linear-gradient(160deg, #111827, #0d1424);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px;
+      padding: 40px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+      text-align: center;
+    }
+    .win-trophy { font-size: 56px; line-height: 1; }
+    .win-title {
+      font-family: 'Cinzel', serif;
+      font-size: 1.8rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+    }
+    .win-title.blue { color: var(--team0); text-shadow: 0 0 20px rgba(74,158,255,0.5); }
+    .win-title.red  { color: var(--team1); text-shadow: 0 0 20px rgba(255,107,107,0.5); }
+    .win-scores {
+      display: flex;
+      gap: 16px;
+      font-size: 15px;
+      color: var(--muted);
+    }
+    .win-scores span { font-weight: 700; color: var(--ink); }
 
-      /* Scoreboard */
-      .scorebar{
-        display:flex; gap:14px; flex-wrap:wrap; align-items:center; justify-content:center;
-        background:linear-gradient(180deg,#111a2e,#0d1426);
-        border:1px solid #1f2a4a;
-        border-radius:14px;
-        padding:10px 14px;
-        width:var(--table-w);
-        box-shadow:0 2px 14px rgba(0,0,0,.3);
-      }
-      .pill{
-        display:inline-flex; align-items:center; gap:6px;
-        background:#1e2b4f;
-        border:1px solid #2a3a6f;
-        border-radius:999px;
-        color:var(--ink);
-        padding:4px 10px;
-        font-size:13px; font-weight:700;
-      }
-      .totals{
-        margin-left:auto; display:flex; gap:12px; align-items:center;
-      }
-      .totals .score{
-        background:#0e1830;
-        border:1px solid #223059;
-        padding:8px 12px;
-        border-radius:8px;
-        font-weight:900; font-size:15px;
-        color:var(--accent);
-      }
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      width: var(--table-w);
+      justify-content: space-between;
+    }
+    .logo {
+      font-family: 'Cinzel', serif;
+      font-size: 2rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, #f5e07a 0%, #e8c96b 40%, #c9a832 70%, #f5e07a 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 14px rgba(232,201,107,0.45));
+      letter-spacing: 4px;
+    }
+    .room-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+    }
+    .room-badge .room-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+    .room-badge .room-code {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      font-family: 'Courier New', monospace;
+      background: rgba(232,201,107,0.08);
+      border: 1px solid rgba(232,201,107,0.25);
+      padding: 2px 9px;
+      border-radius: 6px;
+    }
+    .room-badge .share-link {
+      font-size: 10px;
+      color: var(--muted);
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .room-badge .share-link:hover { color: var(--accent); }
 
-      /* Table */
-      .table{
-        position:relative;
-        width:var(--table-w);
-        height:var(--table-h);
-        background:radial-gradient(circle at center,#0f203f 0%,#081227 80%);
-        border:3px solid #2a3a6f;
-        border-radius:20px;
-        box-shadow:
-          inset 0 0 40px rgba(0,0,0,.5),
-          0 0 20px rgba(83,179,241,.15);
-        overflow:hidden;
-      }
+    /* ── Toolbar ── */
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      width: var(--table-w);
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      background: linear-gradient(180deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.02) 100%);
+      color: var(--ink);
+      border: 1px solid rgba(255,255,255,0.11);
+      border-radius: 10px;
+      padding: 8px 15px;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.18s ease;
+    }
+    .btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.05) 100%);
+      border-color: rgba(255,255,255,0.2);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+    }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .btn.primary {
+      background: linear-gradient(180deg, #e8c96b, #c9a832);
+      color: #1a1200;
+      border-color: #b89420;
+      font-weight: 700;
+    }
+    .btn.primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #f0d578, #d4b03a);
+      box-shadow: 0 4px 18px rgba(232,201,107,0.4);
+    }
+    .btn.danger {
+      background: linear-gradient(180deg, rgba(255,80,80,0.15), rgba(255,50,50,0.05));
+      border-color: rgba(255,107,107,0.3);
+      color: #ff9090;
+    }
+    .btn.danger:hover:not(:disabled) {
+      background: linear-gradient(180deg, rgba(255,80,80,0.25), rgba(255,50,50,0.1));
+      border-color: rgba(255,107,107,0.5);
+    }
 
-      /* Seats */
-      .seat{
-        position:absolute;
-        display:flex;
-        flex-direction:column;
-        align-items:center;
-        gap:6px;
-        transition:filter .2s ease,transform .2s ease;
-      }
-      .seat .name{
-        font-size:14px;
-        color:var(--muted);
-        font-weight:700;
-        letter-spacing:.3px;
-        padding:2px 6px;
-        border-radius:6px;
-        background:rgba(17,26,46,.6);
-      }
-      .hand{
-        display:flex;
-        flex-wrap:wrap;
-        gap:6px;
-        padding:4px;
-        max-width:240px;
-        justify-content:center;
-      }
-      .seat.turn .name{
-        background:var(--accent);
-        color:#fff;
-        text-shadow:0 0 4px rgba(0,0,0,.4);
-      }
-      .seat.turn .hand{
-        outline:2px solid var(--accent);
-        border-radius:12px;
-        box-shadow:0 0 20px rgba(83,179,241,.3);
-      }
+    /* ── Scorebar ── */
+    .scorebar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: var(--table-w);
+      background: rgba(255,255,255,0.025);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 14px;
+      padding: 8px 14px;
+      flex-wrap: wrap;
+    }
+    .info-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .info-pill .lbl { color: var(--muted); font-weight: 500; }
+    .info-pill .val { color: var(--ink); }
+    .team-scores { margin-left: auto; display: flex; gap: 8px; }
+    .team-score-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 5px 14px;
+      border-radius: 10px;
+      border: 1px solid;
+    }
+    .team-score-box .t-lbl { font-size: 10px; font-weight: 600; opacity: 0.65; margin-bottom: 1px; }
+    .team-score-box .t-pts { font-weight: 800; font-size: 17px; }
+    .team-score-box .t-cards { font-size: 10px; opacity: 0.6; margin-top: 1px; }
+    .team-score-box.t0 { background: rgba(74,158,255,0.08); border-color: rgba(74,158,255,0.28); color: var(--team0); }
+    .team-score-box.t1 { background: rgba(255,107,107,0.08); border-color: rgba(255,107,107,0.28); color: var(--team1); }
 
-      /* Dealer badge */
-      .dealer-badge{
-        font-size:11px;
-        background:var(--green);
-        color:#fff;
-        padding:2px 6px;
-        border-radius:6px;
-        margin-top:-2px;
-        box-shadow:0 0 6px rgba(76,195,138,.5);
+    /* ── Table ── */
+    .table {
+      position: relative;
+      width: var(--table-w);
+      height: var(--table-h);
+      background: radial-gradient(ellipse at 35% 40%, #0f5c36 0%, #094228 50%, #051e12 100%);
+      border: 3px solid rgba(255,255,255,0.07);
+      border-radius: 28px;
+      box-shadow:
+        inset 0 0 60px rgba(0,0,0,0.55),
+        0 0 0 6px rgba(0,0,0,0.45),
+        0 10px 50px rgba(0,0,0,0.7),
+        0 0 80px rgba(9,66,40,0.25);
+      overflow: hidden;
+    }
+    .table::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(0,0,0,0.012) 2px, rgba(0,0,0,0.012) 4px);
+      border-radius: 26px;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .table::after {
+      content: '';
+      position: absolute;
+      inset: 22px;
+      border: 1px solid rgba(255,255,255,0.045);
+      border-radius: 20px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Waiting overlay (on the table) ── */
+    #waitingOverlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 15, 10, 0.75);
+      border-radius: 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 50;
+      backdrop-filter: blur(3px);
+      transition: opacity 0.4s ease;
+    }
+    #waitingOverlay.hidden { opacity: 0; pointer-events: none; }
+    .waiting-dots {
+      display: flex;
+      gap: 8px;
+    }
+    .waiting-dots span {
+      width: 10px;
+      height: 10px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 1.2s ease-in-out infinite;
+      opacity: 0.6;
+    }
+    .waiting-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .waiting-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 0.4; }
+      50% { transform: scale(1.3); opacity: 1; }
+    }
+    #waitingText {
+      font-size: 15px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.7);
+      letter-spacing: 0.5px;
+    }
+    #playerPips {
+      display: flex;
+      gap: 8px;
+    }
+    .pip {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.2);
+      background: transparent;
+      transition: all 0.3s;
+    }
+    .pip.filled {
+      background: var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 0 6px rgba(232,201,107,0.6);
+    }
+
+    /* ── Center peek popup ── */
+    #centerPeek {
+      position: absolute;
+      left: 50%;
+      top: calc(50% - 80px);
+      transform: translate(-50%, -100%);
+      background: rgba(6, 18, 38, 0.97);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 14px;
+      padding: 10px 12px 8px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      z-index: 200;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+      pointer-events: none;
+      max-width: 90%;
+    }
+    #centerPeek.show { display: flex; }
+    #centerPeek.pinned { pointer-events: auto; }
+    .peek-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+    .peek-cards {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .peek-hint {
+      font-size: 9px;
+      color: rgba(255,255,255,0.25);
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Center stack ── */
+    .center-area {
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      width: 130px;
+      height: 130px;
+      z-index: 10;
+      cursor: pointer;
+    }
+    .center-label {
+      position: absolute;
+      bottom: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 9px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.2);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      white-space: nowrap;
+    }
+    .stack-empty-hint {
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      width: var(--card-w);
+      height: var(--card-h);
+      border: 2px dashed rgba(255,255,255,0.1);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255,255,255,0.12);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+    .stack-count-badge {
+      position: absolute;
+      top: 6px; right: 6px;
+      width: 22px; height: 22px;
+      background: var(--accent);
+      color: #1a1200;
+      font-size: 11px;
+      font-weight: 800;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    }
+    .center-area .card {
+      position: absolute;
+      left: 50%; top: 50%;
+    }
+
+    /* ── Seats ── */
+    .seat {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      z-index: 5;
+    }
+    .seat .name {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      padding: 3px 11px;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.45);
+      border: 1px solid rgba(255,255,255,0.09);
+      color: var(--muted);
+      transition: all 0.2s;
+    }
+    .seat.team0 .name { border-color: rgba(74,158,255,0.25); }
+    .seat.team1 .name { border-color: rgba(255,107,107,0.25); }
+    .dealer-badge {
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--accent);
+      color: #1a1200;
+      padding: 1px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+    }
+    .hand {
+      display: flex;
+      gap: 4px;
+      padding: 5px 7px;
+      background: rgba(0,0,0,0.25);
+      border-radius: 14px;
+      border: 1px solid transparent;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 300px;
+      transition: all 0.2s;
+    }
+    .seat.turn .name { background: var(--accent); color: #1a1200; border-color: var(--accent); }
+    .seat.turn .hand {
+      border-color: rgba(232,201,107,0.45);
+      box-shadow: 0 0 22px rgba(232,201,107,0.18);
+      background: rgba(232,201,107,0.07);
+    }
+    .seat.bottom { left: 50%; bottom: 12px; transform: translateX(-50%); }
+    .seat.top    { left: 50%; top: 12px;    transform: translateX(-50%); }
+    .seat.left   { left: 12px; top: 50%;   transform: translateY(-50%); }
+    .seat.right  { right: 12px; top: 50%;  transform: translateY(-50%); }
+
+    /* ── Cards ── */
+    .card {
+      width: var(--card-w);
+      height: var(--card-h);
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: 4px 5px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.92);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      flex-shrink: 0;
+      position: relative;
+      user-select: none;
+      overflow: hidden;
+    }
+    .card:not(.back)::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9px;
+      background: linear-gradient(145deg, rgba(255,255,255,0.35) 0%, transparent 55%);
+      pointer-events: none;
+    }
+    .card-corner { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+    .card-corner .c-rank { font-size: 14px; font-weight: 800; font-family: 'Inter', sans-serif; }
+    .card-corner .c-suit { font-size: 10px; }
+    .card-corner.br { transform: rotate(180deg); align-self: end; justify-self: end; }
+    .card-center-suit { display: flex; align-items: center; justify-content: center; font-size: 24px; line-height: 1; }
+    .card.red .c-rank, .card.red .c-suit, .card.red .card-center-suit { color: var(--card-red); }
+    .card.black .c-rank, .card.black .c-suit, .card.black .card-center-suit { color: var(--card-black); }
+
+    .card.back {
+      background: linear-gradient(145deg, #1a3a6b 0%, #1e3f7a 50%, #0f2347 100%);
+      border-color: #2a4e9c;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.55), inset 0 0 15px rgba(255,255,255,0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .card.back::before {
+      content: 'Z';
+      font-family: 'Cinzel', serif;
+      font-size: 30px;
+      font-weight: 900;
+      background: linear-gradient(180deg, #e9f4ff 0%, #a3c6ff 30%, #5b87c9 60%, #a3c6ff 80%, #e9f4ff 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 6px rgba(83,179,241,0.45));
+      z-index: 1;
+    }
+    .card.back::after {
+      content: '';
+      position: absolute;
+      inset: 5px;
+      border: 1px solid rgba(100,150,220,0.18);
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    .card.clickable { cursor: pointer; }
+    .card.clickable:hover {
+      transform: translateY(-8px) scale(1.06);
+      box-shadow: 0 10px 24px rgba(232,201,107,0.45), 0 3px 10px rgba(0,0,0,0.3);
+      border-color: var(--accent);
+      z-index: 20;
+    }
+    .card.fly { position: fixed; z-index: 9999; pointer-events: none; }
+
+    /* ── Phase banner ── */
+    #phaseBanner {
+      position: absolute;
+      top: 16px; left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, #e8c96b, #c9a832);
+      color: #1a1200;
+      padding: 8px 22px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 100;
+      box-shadow: 0 4px 20px rgba(232,201,107,0.55);
+      white-space: nowrap;
+      letter-spacing: 0.5px;
+    }
+    #phaseBanner.show { opacity: 1; }
+
+    /* ── Error toast ── */
+    #err {
+      position: fixed;
+      bottom: 20px; left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15,8,8,0.95);
+      color: #ff9090;
+      border: 1px solid rgba(255,107,107,0.35);
+      padding: 9px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 13px;
+      display: none;
+      z-index: 9999;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.55);
+      white-space: nowrap;
+    }
+    #err.show { display: block; }
+
+    /* ── Mobile ── */
+    @media (max-width: 640px) {
+      :root {
+        --card-w: 44px;
+        --card-h: 62px;
+        --table-h: min(100vh - 230px, 480px);
       }
-
-      /* Seat positions */
-      .seat.bottom{left:50%; bottom:10px; transform:translateX(-50%)}
-      .seat.top{left:50%; top:10px; transform:translateX(-50%)}
-      .seat.left{left:10px; top:50%; transform:translateY(-50%)}
-      .seat.right{right:10px; top:50%; transform:translateY(-50%)}
-
-      /* Center pile */
-      .center{
-        position:absolute;
-        left:50%; top:50%;
-        transform:translate(-50%,-50%);
-        display:flex; gap:10px;
-        padding:6px 8px;
-        border-radius:12px;
-        background:rgba(16,26,51,.5);
-        border:1px dashed #2a3a6f;
-        flex-wrap:wrap;
-        justify-content:center;
-        min-width:120px;
-        box-shadow:inset 0 0 20px rgba(0,0,0,.4);
-      }
-
-      /* Cards */
-      .card{
-        width:var(--card-w);
-        height:var(--card-h);
-        background:var(--card);
-        border:1px solid var(--card-border);
-        border-radius:10px;
-        color:#111;
-        display:flex;
-        flex-direction:column;
-        align-items:center;
-        justify-content:space-between;
-        padding:6px 6px;
-        font-weight:800;
-        user-select:none;
-        box-shadow:0 2px 6px rgba(0,0,0,.25);
-        transition:transform .2s ease,opacity .2s ease,box-shadow .2s ease;
-        perspective:600px;
-      }
-
-      .card::before {
-        content:"";
-        position:absolute;
-        inset:0;
-        border-radius:10px;
-        background:linear-gradient(145deg,#e5e5e5,#ffffff);
-        z-index:-1;
-      }
-
-      /* Card backside */
-      .card.back {
-        position: relative;
-        background: linear-gradient(145deg, #14284d 0%, #1b2e57 40%, #0e1c38 100%);
-        border: 1px solid #2a4e9c;
-        border-radius: 10px;
-        box-shadow:
-          0 3px 10px rgba(0,0,0,.45),
-          inset 0 0 15px rgba(255,255,255,.08);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-family: 'Orbitron', sans-serif;
-        font-size: 24px;
-        color: #b5d3ff;
-        text-shadow:
-          0 1px 0 #2c4a7a,
-          0 2px 2px rgba(0,0,0,.5),
-          0 0 12px rgba(83,179,241,.4);
-        letter-spacing: 2px;
-        user-select: none;
-        overflow: hidden;
-      }
-
-      /* Metallic reflective “Z” */
-      .card.back::before {
-        content: "Z";
-        background: linear-gradient(
-          180deg,
-          #e9f4ff 0%,
-          #a3c6ff 25%,
-          #5b87c9 50%,
-          #a3c6ff 75%,
-          #e9f4ff 100%
-        );
-        background-clip: text;
-        -webkit-background-clip: text;
-        color: transparent;
-        -webkit-text-fill-color: transparent;
-
-        font-weight: 800;
-        filter: drop-shadow(0 0 8px rgba(83,179,241,.3));
-        text-align: center;
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-      }
-
-
-
-      .rank{font-size:18px; line-height:1}
-      .suit{font-size:18px; line-height:1}
-      .red{color:#c92a2a}
-
-      .clickable{cursor:pointer}
-      .clickable:hover{
-        outline:2px solid var(--accent);
-        transform:scale(1.08) rotate(-1deg);
-        box-shadow:0 4px 14px rgba(83,179,241,.4);
-      }
-
-      /* Flying animation */
-      .card.fly {
-        position:absolute;
-        z-index:999;
-        transition:transform 0.4s ease, opacity 0.4s ease;
-        pointer-events:none;
-      }
-
-      /* Error */
-      #err{
-        color:var(--red);
-        font-weight:700;
-        margin-top:8px;
-        background:#330;
-        padding:6px 10px;
-        border-radius:6px;
-        max-width:400px;
-        text-align:center;
-        display:inline-block;
-      }
-
-      /* Phase banner */
-      #phaseBanner{
-        position:absolute;
-        top:20px; left:50%;
-        transform:translateX(-50%);
-        background:var(--accent);
-        color:#fff;
-        padding:8px 16px;
-        border-radius:8px;
-        font-weight:800;
-        font-size:16px;
-        opacity:0;
-        pointer-events:none;
-        transition:opacity .4s ease;
-        z-index:1000;
-        box-shadow:0 0 16px rgba(83,179,241,.5);
-      }
-      #phaseBanner.show{opacity:1;}
+      body { padding: 8px 10px 16px; gap: 7px; }
+      .logo { font-size: 1.5rem; letter-spacing: 3px; }
+      .room-badge { display: none; }
+      .scorebar { gap: 5px; padding: 6px 10px; }
+      .info-pill { font-size: 11px; padding: 2px 8px; }
+      .info-pill.hide-mobile { display: none; }
+      .btn { font-size: 12px; padding: 7px 11px; }
+      .seat .name { font-size: 10px; padding: 2px 8px; }
+      .hand { gap: 3px; padding: 3px 5px; max-width: 220px; }
+      .card-corner .c-rank { font-size: 12px; }
+      .card-center-suit { font-size: 18px; }
+      /* Side seats: show fewer cards */
+      .seat.left .hand,
+      .seat.right .hand { max-width: 60px; }
+    }
   </style>
 </head>
 <body>
-    <h1>Zunga</h1>
 
-  <!-- MULTIPLAYER TOOLBAR -->
-  <div class="toolbar">
-    <button onclick="dealFirst()">Deal First Half</button>
-    <button onclick="dealSecond()">Deal Second Half</button>
-    <button onclick="score()">Score Round</button>
-    <button onclick="location.reload()">New Game</button>
-  </div>
-
-  <!-- ROOM INFO -->
-  <div style="margin:12px; padding:12px; background:#1e2b4f; border-radius:12px; text-align:center; font-family:monospace; font-size:15px;">
-    <div>Room: <code id="roomCode" style="background:#0f1629; padding:4px 8px; border-radius:6px;">loading...</code></div>
-    <div style="margin-top:8px;">
-      Share: <code id="link" style="user-select:all; background:#0f1629; padding:4px 8px; border-radius:6px; color:#a0f1a0;">loading...</code>
+  <!-- ── Name entry overlay ── -->
+  <div id="nameOverlay">
+    <div class="join-box">
+      <div class="logo">ZUNGA</div>
+      <p>Enter your name to join the game</p>
+      <input id="nameInput" type="text" placeholder="Your name" maxlength="20" autocomplete="off"
+             onkeydown="if(event.key==='Enter') joinGame()">
+      <button class="btn primary" style="width:100%;padding:11px;" onclick="joinGame()">Join Game</button>
     </div>
   </div>
 
-  <div class="scorebar">
-    <span class="pill">Phase: <span id="phase">—</span></span>
-    <span class="pill">Dealer: <span id="dealer">—</span></span>
-    <span class="pill">Turn: <span id="turn">—</span></span>
-    <span class="pill">Deck: <span id="deck">—</span></span>
-    <span class="pill">Bonuses: <span id="bonuses">—</span></span>
+  <!-- ── Win overlay ── -->
+  <div id="winOverlay">
+    <div class="win-box">
+      <div class="win-trophy">🏆</div>
+      <div id="winTitle" class="win-title">Team Wins!</div>
+      <div id="winScores" class="win-scores"></div>
+      <button class="btn primary" style="margin-top:8px;padding:10px 28px;" onclick="newGame()">Play Again</button>
+    </div>
+  </div>
 
-    <div class="totals">
-      <span class="score">Total T0: <span id="scoreTotal0">0</span></span>
-      <span class="score">Total T1: <span id="scoreTotal1">0</span></span>
+  <!-- Header -->
+  <header>
+    <span class="logo">ZUNGA</span>
+    <div class="room-badge">
+      <span class="room-label">Room</span>
+      <code id="roomCode" class="room-code">…</code>
+      <span id="link" class="share-link" title="Click to copy" onclick="navigator.clipboard.writeText(this.textContent)">…</span>
+    </div>
+  </header>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <button id="btnDeal1"  class="btn"     onclick="dealFirst()"  disabled>Deal First Half</button>
+    <button id="btnDeal2"  class="btn"     onclick="dealSecond()" disabled>Deal Second Half</button>
+    <button id="btnScore"  class="btn primary" onclick="score()"  disabled>Score Round</button>
+    <button id="btnNew"    class="btn danger"  onclick="newGame()">New Game</button>
+  </div>
+
+  <!-- Scorebar -->
+  <div class="scorebar">
+    <span class="info-pill"><span class="lbl">Phase</span><span class="val" id="phase">—</span></span>
+    <span class="info-pill"><span class="lbl">Dealer</span><span class="val" id="dealer">—</span></span>
+    <span class="info-pill"><span class="lbl">Turn</span><span class="val" id="turn">—</span></span>
+    <span class="info-pill hide-mobile"><span class="lbl">Deck</span><span class="val" id="deck">—</span></span>
+    <span class="info-pill hide-mobile"><span class="lbl">Bonuses</span><span class="val" id="bonuses">—</span></span>
+    <div class="team-scores">
+      <div class="team-score-box t0">
+        <span class="t-lbl">Team Blue</span>
+        <span class="t-pts" id="scoreTotal0">0</span>
+        <span class="t-cards" id="captured0">0 cards</span>
+      </div>
+      <div class="team-score-box t1">
+        <span class="t-lbl">Team Red</span>
+        <span class="t-pts" id="scoreTotal1">0</span>
+        <span class="t-cards" id="captured1">0 cards</span>
+      </div>
     </div>
   </div>
 
   <!-- Card table -->
   <div class="table">
     <div id="phaseBanner"></div>
-    <div id="center" class="center"></div>
 
-    <div id="seat0" class="seat bottom">
+    <!-- Waiting overlay (shown until 4 players joined) -->
+    <div id="waitingOverlay">
+      <div class="waiting-dots"><span></span><span></span><span></span></div>
+      <div id="waitingText">Waiting for players…</div>
+      <div id="playerPips">
+        <div class="pip" id="pip0"></div>
+        <div class="pip" id="pip1"></div>
+        <div class="pip" id="pip2"></div>
+        <div class="pip" id="pip3"></div>
+      </div>
+    </div>
+
+    <!-- Center stack peek popup -->
+    <div id="centerPeek">
+      <div class="peek-label">Center Stack</div>
+      <div id="peekCards" class="peek-cards"></div>
+      <div class="peek-hint">click to pin • click outside to close</div>
+    </div>
+
+    <!-- Center stack -->
+    <div id="center" class="center-area">
+      <div class="center-label">Center Stack</div>
+    </div>
+
+    <!-- Seat positions assigned dynamically by JS -->
+    <div id="seat0" class="seat team0">
       <div class="name">Player 0</div>
       <div id="dealer0" class="dealer-badge" style="display:none;">Dealer</div>
       <div id="hand0" class="hand"></div>
     </div>
-
-    <div id="seat2" class="seat top">
+    <div id="seat2" class="seat team0">
       <div class="name">Player 2</div>
       <div id="dealer2" class="dealer-badge" style="display:none;">Dealer</div>
       <div id="hand2" class="hand"></div>
     </div>
-
-    <div id="seat1" class="seat right">
+    <div id="seat1" class="seat team1">
       <div class="name">Player 1</div>
       <div id="dealer1" class="dealer-badge" style="display:none;">Dealer</div>
       <div id="hand1" class="hand"></div>
     </div>
-
-    <div id="seat3" class="seat left">
+    <div id="seat3" class="seat team1">
       <div class="name">Player 3</div>
       <div id="dealer3" class="dealer-badge" style="display:none;">Dealer</div>
       <div id="hand3" class="hand"></div>
@@ -376,267 +778,400 @@
   <div id="err"></div>
 
   <script>
+    const SUIT_SYMBOLS = { hearts:"♥", diamonds:"♦", clubs:"♣", spades:"♠" };
+    const RED_SUITS    = new Set(["hearts","diamonds"]);
 
     const els = {
-      center: document.getElementById("center"),
-      hands: [
-        document.getElementById("hand0"),
-        document.getElementById("hand1"),
-        document.getElementById("hand2"),
-        document.getElementById("hand3"),
-      ],
-      seats: [
-        document.getElementById("seat0"),
-        document.getElementById("seat1"),
-        document.getElementById("seat2"),
-        document.getElementById("seat3"),
-      ],
-      dealerBadges: [
-        document.getElementById("dealer0"),
-        document.getElementById("dealer1"),
-        document.getElementById("dealer2"),
-        document.getElementById("dealer3"),
-      ],
-      phase: document.getElementById("phase"),
-      dealer: document.getElementById("dealer"),
-      turn: document.getElementById("turn"),
-      deck: document.getElementById("deck"),
-      bonuses: document.getElementById("bonuses"),
-      //score0: document.getElementById("score0"),
-      //score1: document.getElementById("score1"),
-      scoreTotal0: document.getElementById("scoreTotal0"),
-      scoreTotal1: document.getElementById("scoreTotal1"),
-      err: document.getElementById("err"),
-      phaseBanner: document.getElementById("phaseBanner"),
+      center:       document.getElementById("center"),
+      hands:        [0,1,2,3].map(i => document.getElementById(`hand${i}`)),
+      seats:        [0,1,2,3].map(i => document.getElementById(`seat${i}`)),
+      dealerBadges: [0,1,2,3].map(i => document.getElementById(`dealer${i}`)),
+      pips:         [0,1,2,3].map(i => document.getElementById(`pip${i}`)),
+      phase:        document.getElementById("phase"),
+      dealer:       document.getElementById("dealer"),
+      turn:         document.getElementById("turn"),
+      deck:         document.getElementById("deck"),
+      bonuses:      document.getElementById("bonuses"),
+      scoreTotal0:  document.getElementById("scoreTotal0"),
+      scoreTotal1:  document.getElementById("scoreTotal1"),
+      captured0:    document.getElementById("captured0"),
+      captured1:    document.getElementById("captured1"),
+      err:          document.getElementById("err"),
+      phaseBanner:  document.getElementById("phaseBanner"),
+      waitingOverlay: document.getElementById("waitingOverlay"),
+      waitingText:  document.getElementById("waitingText"),
+      btnDeal1:     document.getElementById("btnDeal1"),
+      btnDeal2:     document.getElementById("btnDeal2"),
+      btnScore:     document.getElementById("btnScore"),
+      winOverlay:   document.getElementById("winOverlay"),
+      winTitle:     document.getElementById("winTitle"),
+      winScores:    document.getElementById("winScores"),
     };
 
-    function setError(msg){
-      els.err.textContent = msg || "";
-      if(msg){
-        els.err.style.display = "inline-block";
-        setTimeout(()=>{ els.err.textContent=""; }, 2500);
+    // ── Center peek ───────────────────────────────────────────────────────
+    const centerPeekEl = document.getElementById("centerPeek");
+    const peekCardsEl  = document.getElementById("peekCards");
+    let peekPinned = false;
+
+    function refreshPeek() {
+      if (!state) return;
+      const st = state.state ?? state;
+      if (st.center_stack.length === 0) { hidePeek(); return; }
+      peekCardsEl.innerHTML = "";
+      st.center_stack.forEach(c => peekCardsEl.appendChild(cardEl(c, false)));
+    }
+
+    function showPeek() {
+      if (!state) return;
+      const st = state.state ?? state;
+      if (st.center_stack.length === 0) return;
+      refreshPeek();
+      centerPeekEl.classList.add("show");
+    }
+
+    function hidePeek() {
+      if (peekPinned) return;
+      centerPeekEl.classList.remove("show");
+    }
+
+    els.center.addEventListener("mouseenter", showPeek);
+    els.center.addEventListener("mouseleave", hidePeek);
+    els.center.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!state || (state.state ?? state).center_stack.length === 0) return;
+      peekPinned = !peekPinned;
+      centerPeekEl.classList.toggle("pinned", peekPinned);
+      if (peekPinned) { refreshPeek(); centerPeekEl.classList.add("show"); }
+      else            { centerPeekEl.classList.remove("show"); }
+    });
+    document.addEventListener("click", (e) => {
+      if (peekPinned && !els.center.contains(e.target) && !centerPeekEl.contains(e.target)) {
+        peekPinned = false;
+        centerPeekEl.classList.remove("show", "pinned");
       }
+    });
+
+    // ── State ──────────────────────────────────────────────────────────────
+    let ws = null;
+    let myPlayerIdx = null;
+    let myName = '';
+    let roomId = new URLSearchParams(location.search).get("room") || "default";
+    let state = null;
+    let totalScores = [0, 0];
+    let lastPhase = null;
+    let playerCount = 0;
+
+    // Per-tab reconnection token (sessionStorage = survives refresh, not shared across tabs)
+    let myToken = sessionStorage.getItem("zunga_token");
+    if (!myToken) {
+      myToken = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now();
+      sessionStorage.setItem("zunga_token", myToken);
     }
 
-    function suitSymbol(s){
-      return {hearts:"♥", diamonds:"♦", clubs:"♣", spades:"♠"}[s] || s;
+    // ── Helpers ────────────────────────────────────────────────────────────
+    function setError(msg) {
+      if (!msg) { els.err.classList.remove("show"); return; }
+      els.err.textContent = msg;
+      els.err.classList.add("show");
+      setTimeout(() => els.err.classList.remove("show"), 3000);
     }
-    function isRedSuit(s){ return s==="hearts" || s==="diamonds" }
 
-    function cardEl(card, clickable, onClick){
+    function suitSymbol(s) { return SUIT_SYMBOLS[s] || s; }
+
+    function cardEl(card, clickable, onClick) {
       const div = document.createElement("div");
-
-      // Handle opponent card backs
       if (card.suit === "BACK" && card.rank === "BACK") {
         div.className = "card back";
         return div;
       }
-
-      // Normal front-facing card
-      div.className = "card " + (isRedSuit(card.suit) ? "red" : "");
-      const r = document.createElement("div");
-      r.className = "rank";
-      r.textContent = card.rank;
-      const s = document.createElement("div");
-      s.className = "suit";
-      s.textContent = suitSymbol(card.suit);
-      div.appendChild(r);
-      div.appendChild(s);
-
-      if (clickable) {
-        div.classList.add("clickable");
-        div.onclick = onClick;
-      }
-
+      div.className = `card ${RED_SUITS.has(card.suit) ? "red" : "black"}`;
+      const tl  = document.createElement("div");
+      tl.className = "card-corner";
+      tl.innerHTML = `<span class="c-rank">${card.rank}</span><span class="c-suit">${suitSymbol(card.suit)}</span>`;
+      const mid = document.createElement("div");
+      mid.className = "card-center-suit";
+      mid.textContent = suitSymbol(card.suit);
+      const br  = document.createElement("div");
+      br.className = "card-corner br";
+      br.innerHTML = `<span class="c-rank">${card.rank}</span><span class="c-suit">${suitSymbol(card.suit)}</span>`;
+      div.appendChild(tl); div.appendChild(mid); div.appendChild(br);
+      if (clickable) { div.classList.add("clickable"); div.onclick = onClick; }
       return div;
     }
 
-
-    function showPhaseBanner(text){
+    function showPhaseBanner(text) {
       els.phaseBanner.textContent = text;
       els.phaseBanner.classList.add("show");
-      setTimeout(()=> els.phaseBanner.classList.remove("show"), 1800);
+      setTimeout(() => els.phaseBanner.classList.remove("show"), 1800);
     }
 
-    function render(){
-      if(!state) return;
+    // ── Perspective: my seat always at bottom ─────────────────────────────
+    const POS_CLASSES = ['bottom', 'right', 'top', 'left'];
+    function updateSeatPositions() {
+      const me = myPlayerIdx ?? 0;
+      for (let p = 0; p < 4; p++) {
+        const rel = (p - me + 4) % 4;
+        els.seats[p].classList.remove('bottom','top','left','right');
+        els.seats[p].classList.add(POS_CLASSES[rel]);
+      }
+    }
+
+    // ── Button state ──────────────────────────────────────────────────────
+    function updateButtons() {
+      if (!state) return;
+      const st = state.state ?? state;
+      const isDealer = myPlayerIdx === st.dealer_idx;
+      const ready    = playerCount >= 4;
+      els.btnDeal1.disabled = !(isDealer && ready);
+      els.btnDeal2.disabled = !(isDealer && ready);
+      els.btnScore.disabled = !(isDealer && ready);
+    }
+
+    // ── Player count / waiting overlay ───────────────────────────────────
+    function updateWaiting(count) {
+      playerCount = count ?? playerCount;
+      els.pips.forEach((pip, i) => pip.classList.toggle("filled", i < playerCount));
+      if (playerCount >= 4) {
+        els.waitingText.textContent = "All players connected!";
+        setTimeout(() => els.waitingOverlay.classList.add("hidden"), 1000);
+      } else {
+        els.waitingOverlay.classList.remove("hidden");
+        const need = 4 - playerCount;
+        els.waitingText.textContent = `Waiting for ${need} more player${need !== 1 ? 's' : ''}…`;
+      }
+      updateButtons();
+    }
+
+    // ── Win screen ────────────────────────────────────────────────────────
+    function showWin(winningTeam) {
+      const teamName = winningTeam === 0 ? "Team Blue" : "Team Red";
+      els.winTitle.textContent = `${teamName} Wins!`;
+      els.winTitle.className = `win-title ${winningTeam === 0 ? "blue" : "red"}`;
+      els.winScores.innerHTML =
+        `<span>Blue: <span>${totalScores[0]}</span></span>
+         <span style="color:var(--muted)">vs</span>
+         <span>Red: <span>${totalScores[1]}</span></span>`;
+      els.winOverlay.classList.add("show");
+    }
+
+    // ── Stack offsets for center pile ─────────────────────────────────────
+    const STACK_OFFSETS = [
+      { dx: -5, dy:  4, rot: -4   },
+      { dx:  4, dy: -3, rot:  3.5 },
+      { dx: -2, dy: -4, rot: -2   },
+      { dx:  3, dy:  3, rot:  2.5 },
+      { dx: -4, dy:  1, rot: -1.5 },
+      { dx:  2, dy: -1, rot:  1   },
+      { dx:  0, dy:  0, rot: -0.5 },
+    ];
+
+    // ── Render ─────────────────────────────────────────────────────────────
+    function render() {
+      if (!state) return;
       const st = state.state ?? state;
 
-      // meta
-      els.phase.textContent   = st.phase;
-      els.dealer.textContent  = st.dealer_idx;
-      els.turn.textContent    = st.turn_idx ?? "—";
+      els.phase.textContent   = st.phase.replace(/_/g, ' ');
+      els.dealer.textContent  = st.names ? (st.names[st.dealer_idx] || `P${st.dealer_idx}`) : `P${st.dealer_idx}`;
+      els.turn.textContent    = st.turn_idx !== null
+        ? (st.names ? (st.names[st.turn_idx] || `P${st.turn_idx}`) : `P${st.turn_idx}`)
+        : "—";
       els.deck.textContent    = st.deck_remaining;
-      els.bonuses.textContent = `[${st.bonus_points[0]} | ${st.bonus_points[1]}]`;
-      //els.score0.textContent = 0;  // We don't show round scores anymore
-      //els.score1.textContent = 0;
+      els.bonuses.textContent = `${st.bonus_points[0]} / ${st.bonus_points[1]}`;
       els.scoreTotal0.textContent = totalScores[0];
       els.scoreTotal1.textContent = totalScores[1];
 
-      // dealer badge
-      els.dealerBadges.forEach((el,i)=> el.style.display = (i === st.dealer_idx) ? "block" : "none");
+      // Captured card counts
+      if (st.captured) {
+        els.captured0.textContent = `${st.captured[0].length} cards`;
+        els.captured1.textContent = `${st.captured[1].length} cards`;
+      }
 
-      // phase banner
-      if(st.phase !== lastPhase){
-        if(st.phase === "SECOND_HALF") showPhaseBanner("Second Half Begins!");
-        if(st.phase === "FIRST_HALF" && lastPhase === "SECOND_HALF") showPhaseBanner("New Round!");
+      // Player names on seat labels
+      if (st.names) {
+        for (let p = 0; p < 4; p++) {
+          const nameEl = els.seats[p].querySelector(".name");
+          if (!nameEl) continue;
+          if (p === myPlayerIdx) {
+            nameEl.textContent = "You";
+            nameEl.style.color = "#a0ffd0";
+          } else {
+            nameEl.textContent = st.names[p] || `Player ${p}`;
+            nameEl.style.color = '';
+          }
+        }
+      }
+
+      // Player count from state
+      if (st.player_count !== undefined) updateWaiting(st.player_count);
+
+      // Dealer badges
+      els.dealerBadges.forEach((el, i) => el.style.display = i === st.dealer_idx ? "block" : "none");
+
+      // Phase banner
+      if (st.phase !== lastPhase) {
+        if (st.phase === "SECOND_HALF") showPhaseBanner("Second Half Begins!");
+        if (st.phase === "FIRST_HALF" && lastPhase === "SECOND_HALF") showPhaseBanner("New Round!");
         lastPhase = st.phase;
       }
+      if (st.phase === "FIRST_HALF"  && st.hands.every(h => h.length === 0) && st.turn_idx === st.dealer_idx)
+        showPhaseBanner("Dealer: Deal Second Half");
+      if (st.phase === "SECOND_HALF" && st.hands.every(h => h.length === 0) && st.turn_idx === st.dealer_idx)
+        showPhaseBanner("Dealer: Score the Round");
 
-      // dealer prompts
-      if(st.phase === "FIRST_HALF" && st.hands.every(h => h.length === 0)){
-        if(st.turn_idx === st.dealer_idx){
-          showPhaseBanner("Dealer: press Deal Second Half");
+      // Turn highlight
+      els.seats.forEach((seat, i) => seat.classList.toggle("turn", st.turn_idx === i));
+
+      // Center stack
+      els.center.innerHTML = '<div class="center-label">Center Stack</div>';
+      if (st.center_stack.length === 0) {
+        const hint = document.createElement("div");
+        hint.className = "stack-empty-hint";
+        hint.textContent = "EMPTY";
+        els.center.appendChild(hint);
+      } else {
+        st.center_stack.forEach((c, i) => {
+          const el = cardEl(c, false);
+          const o = STACK_OFFSETS[i % STACK_OFFSETS.length];
+          el.style.transform = `translate(calc(-50% + ${o.dx}px), calc(-50% + ${o.dy}px)) rotate(${o.rot}deg)`;
+          el.style.zIndex = i + 1;
+          els.center.appendChild(el);
+        });
+        if (st.center_stack.length > 1) {
+          const badge = document.createElement("div");
+          badge.className = "stack-count-badge";
+          badge.textContent = st.center_stack.length;
+          els.center.appendChild(badge);
         }
       }
 
-      if(st.phase === "SECOND_HALF" && st.hands.every(h => h.length === 0)){
-        if(st.turn_idx === st.dealer_idx){
-          showPhaseBanner("Dealer: press Score Round");
-        }
-      }
-
-      // highlight current turn
-      for(let p=0;p<4;p++){
-        els.seats[p].classList.toggle("turn", st.turn_idx === p);
-      }
-
-      // center stack
-      els.center.innerHTML = "";
-      st.center_stack.forEach(c => els.center.appendChild(cardEl(c,false)));
-
-      // hands
-      for(let p=0;p<4;p++){
+      // Hands
+      for (let p = 0; p < 4; p++) {
         const handDiv = els.hands[p];
         handDiv.innerHTML = "";
-        const clickable = (st.turn_idx === p);
         (st.hands?.[p] || []).forEach(c => {
+          const clickable = st.turn_idx === p && p === myPlayerIdx;
           handDiv.appendChild(cardEl(c, clickable, () => playCard(p, c)));
         });
       }
+
+      updateButtons();
     }
 
-    // === DELETE FROM HERE DOWN ===
-// async function fetchJson(url, options){
-// ...
-// refresh();
+    // ── WebSocket ──────────────────────────────────────────────────────────
+    function connect() {
+      const protocol = location.protocol === "https:" ? "wss" : "ws";
+      ws = new WebSocket(`${protocol}://${location.host}/ws`);
 
-// === REPLACE WITH THIS (WebSocket version) ===
-let ws = null;
-let myPlayerIdx = null;
-let roomId = new URLSearchParams(location.search).get("room") || "default";
-let state = null;
-let totalScores = [0, 0];
-let lastPhase = null;
+      ws.onopen = () => ws.send(JSON.stringify({ type: "join", room: roomId, token: myToken, name: myName }));
 
-function connect() {
-  const protocol = location.protocol === "https:" ? "wss" : "ws";
-  ws = new WebSocket(`${protocol}://${location.host}/ws`);
+      ws.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
 
-  ws.onopen = () => {
-    ws.send(JSON.stringify({ type: "join", room: roomId }));
-  };
-
-  ws.onmessage = (event) => {
-    const msg = JSON.parse(event.data);
-
-    if (msg.type === "joined") {
-      myPlayerIdx = msg.player_idx;
-      document.getElementById(`seat${myPlayerIdx}`).querySelector(".name").textContent = "You";
-      document.getElementById(`seat${myPlayerIdx}`).querySelector(".name").style.color = "#53f1b3";
-      setError(`Connected as Player ${myPlayerIdx} • Room: ${roomId}`);
-    }
-
-    if (msg.type === "state") {
-      state = msg.state;
-        if (state.you_are !== undefined) {
-          myPlayerIdx = state.you_are;
+        if (msg.type === "joined") {
+          myPlayerIdx = msg.player_idx;
+          updateSeatPositions();
+          updateWaiting(msg.player_count);
         }
-      render();
+
+        if (msg.type === "state") {
+          state = msg.state;
+          if (state.you_are !== undefined && state.you_are !== myPlayerIdx) {
+            myPlayerIdx = state.you_are;
+            updateSeatPositions();
+          }
+          render();
+        }
+
+        if (msg.type === "error") setError(msg.message);
+
+        if (msg.type === "left") {
+          updateWaiting(msg.player_count);
+          updateButtons();
+        }
+
+        if (msg.type === "scored") {
+          totalScores[0] += msg.team0;
+          totalScores[1] += msg.team1;
+          els.scoreTotal0.textContent = totalScores[0];
+          els.scoreTotal1.textContent = totalScores[1];
+          if (totalScores[0] >= 151 || totalScores[1] >= 151) {
+            const winner = totalScores[0] >= 151 ? 0 : 1;
+            setTimeout(() => showWin(winner), 600);
+          }
+          render();
+        }
+
+        if (msg.type === "new_game") {
+          totalScores = [0, 0];
+          lastPhase = null;
+          els.winOverlay.classList.remove("show");
+          els.scoreTotal0.textContent = 0;
+          els.scoreTotal1.textContent = 0;
+        }
+      };
+
+      ws.onclose = () => {
+        setError("Disconnected — reconnecting…");
+        setTimeout(connect, 2000);
+      };
     }
 
-    if (msg.type === "error") {
-      setError(msg.message);
+    function send(action, data = {}) {
+      if (ws?.readyState === WebSocket.OPEN)
+        ws.send(JSON.stringify({ action, ...data, room: roomId }));
     }
 
-    if (msg.type === "scored") {
-      totalScores[0] += msg.team0;
-      totalScores[1] += msg.team1;
-      els.scoreTotal0.textContent = totalScores[0];
-      els.scoreTotal1.textContent = totalScores[1];
-      if (totalScores[0] >= 151 || totalScores[1] >= 151) {
-        setTimeout(() => {
-          alert(`Team ${totalScores[0] >= 151 ? 0 : 1} wins the game! 🎉`);
-        }, 800);
+    // ── Actions ────────────────────────────────────────────────────────────
+    function dealFirst()  { send("deal", { first_half: true  }); }
+    function dealSecond() { send("deal", { first_half: false }); }
+    function score()      { send("score"); }
+    function newGame()    { send("new_game"); }
+
+    async function playCard(player_idx, card) {
+      if (player_idx !== myPlayerIdx) return;
+
+      const handDiv = els.hands[player_idx];
+      const cardDiv = Array.from(handDiv.children).find(el => {
+        const r = el.querySelector(".c-rank");
+        const s = el.querySelector(".c-suit");
+        return r?.textContent === card.rank && s?.textContent === suitSymbol(card.suit);
+      });
+
+      if (cardDiv) {
+        const startRect  = cardDiv.getBoundingClientRect();
+        const centerRect = els.center.getBoundingClientRect();
+        const clone = cardDiv.cloneNode(true);
+        document.body.appendChild(clone);
+        clone.classList.add("fly");
+        clone.style.cssText += `left:${startRect.left}px;top:${startRect.top}px;width:${startRect.width}px;height:${startRect.height}px;transition:transform 0.38s ease,opacity 0.38s ease;`;
+        clone.offsetWidth;
+        const dx = centerRect.left + centerRect.width  / 2 - startRect.left - startRect.width  / 2;
+        const dy = centerRect.top  + centerRect.height / 2 - startRect.top  - startRect.height / 2;
+        clone.style.transform = `translate(${dx}px,${dy}px) scale(0.82) rotate(8deg)`;
+        clone.style.opacity = "0.1";
+        setTimeout(() => clone.remove(), 420);
       }
-      render();
+
+      send("play", { suit: card.suit, rank: card.rank });
     }
-  };
 
-  ws.onclose = () => {
-    setError("Disconnected • reconnecting...");
-    setTimeout(connect, 2000);
-  };
-}
+    // ── Join flow ──────────────────────────────────────────────────────────
+    function joinGame() {
+      myName = document.getElementById("nameInput").value.trim() || "Player";
+      document.getElementById("nameOverlay").style.display = "none";
+      connect();
+    }
 
-function send(action, data = {}) {
-  if (ws?.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({ action, ...data, room: roomId }));
-  }
-}
+    // ── Initialise ─────────────────────────────────────────────────────────
+    if (location.hash) roomId = decodeURIComponent(location.hash.slice(1));
+    updateSeatPositions();
+    setTimeout(() => {
+      document.getElementById("roomCode").textContent = roomId;
+      document.getElementById("link").textContent = location.origin + location.pathname + (location.hash || `#${roomId}`);
+    }, 100);
 
-// === BUTTON ACTIONS ===
-function dealFirst() { send("deal", { first_half: true }); }
-function dealSecond() { send("deal", { first_half: false }); }
-function score() { send("score"); }
-
-// === PLAY CARD (with flying animation!) ===
-async function playCard(player_idx, card) {
-  if (player_idx !== myPlayerIdx) return;
-
-  // Keep your beautiful flying animation
-  const handDiv = els.hands[player_idx];
-  const cardDiv = Array.from(handDiv.children).find(el =>
-    el.querySelector(".rank").textContent === card.rank &&
-    el.querySelector(".suit").textContent === suitSymbol(card.suit)
-  );
-
-  if (cardDiv) {
-    const startRect = cardDiv.getBoundingClientRect();
-    const centerRect = els.center.getBoundingClientRect();
-    const clone = cardDiv.cloneNode(true);
-    document.body.appendChild(clone);
-    clone.classList.add("fly");
-    clone.style.left = startRect.left + "px";
-    clone.style.top = startRect.top + "px";
-    clone.style.width = startRect.width + "px";
-    clone.style.height = startRect.height + "px";
-    clone.offsetWidth;
-    const dx = centerRect.left + centerRect.width/2 - startRect.left - startRect.width/2;
-    const dy = centerRect.top + centerRect.height/2 - startRect.top - startRect.height/2;
-    clone.style.transform = `translate(${dx}px, ${dy}px) scale(0.9)`;
-    clone.style.opacity = "0.2";
-    setTimeout(() => clone.remove(), 450);
-  }
-
-  send("play", { suit: card.suit, rank: card.rank });
-}
-
-// Auto-connect + shareable room in URL
-// Auto-connect + update share link
-if (location.hash) {
-  roomId = decodeURIComponent(location.hash.slice(1));
-}
-
-// Update display
-setTimeout(() => {
-  document.getElementById("roomCode").textContent = roomId;
-  document.getElementById("link").textContent = location.href + (location.hash ? "" : `#${roomId}`);
-}, 100);
-
-connect();
-
-
+    // Focus the name input
+    window.addEventListener("load", () => document.getElementById("nameInput").focus());
   </script>
 </body>
 </html>
